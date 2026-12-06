@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ gem.name }} | ExploreSphere</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="/">ExploreSphere</a>
+            <a href="/dashboard" class="btn btn-outline-light btn-sm">← Back to Discovery</a>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        <div class="row g-4">
+            <div class="col-md-8">
+                <div class="card shadow-sm mb-4">
+                    <img src="{{ gem.image_url }}" class="card-img-top" style="max-height: 360px; object-fit: cover;" alt="{{ gem.name }}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-dark">{{ gem.category.name }} • {{ gem.location }}</span>
+                            <span class="badge bg-warning text-dark fs-6">Gem Score: {{ gem.gem_score.final_score }} / 100</span>
+                        </div>
+                        <h2>{{ gem.name }}</h2>
+                        <p>{{ gem.description }}</p>
+
+                        <div class="alert alert-warning">
+                            <strong>Why it's a hidden gem:</strong> {{ gem.why_hidden }}
+                        </div>
+
+                        <ul class="list-group list-group-flush mb-3">
+                            <li class="list-group-item"><strong>Location & Distance:</strong> {{ gem.location }} ({{ gem.distance }})</li>
+                            <li class="list-group-item"><strong>Estimated Travel Expenses:</strong> ₹{{ gem.estimated_cost }} ({{ gem.duration_days }} day)</li>
+                            <li class="list-group-item"><strong>Best Visiting Season:</strong> {{ gem.best_season }}</li>
+                            <li class="list-group-item"><strong>Nearby Attractions:</strong> {{ gem.nearby_attractions }}</li>
+                        </ul>
+
+                        <form method="post" action="/item/{{ gem.id }}/delete" onsubmit="return confirm('Delete this destination?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete Destination</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card p-4 shadow-sm">
+                    <h5>Visitor Reviews ({{ gem.reviews|length }})</h5>
+                    <form method="post" action="/item/{{ gem.id }}/review" class="mb-4">
+                        <div class="mb-2">
+                            <label class="form-label small">Rating (1–5)</label>
+                            <select name="rating" class="form-select form-select-sm" required>
+                                <option value="5">5 - Excellent</option>
+                                <option value="4">4 - Very Good</option>
+                                <option value="3">3 - Good</option>
+                                <option value="2">2 - Fair</option>
+                                <option value="1">1 - Poor</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <textarea name="comment" class="form-control form-control-sm" rows="2" placeholder="Share your visitor review..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-dark">Submit Review & Update Score</button>
+                    </form>
+
+                    {% for rev in gem.reviews|reverse %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <strong>Rating: {{ rev.rating }}/5</strong>
+                        <p class="small mb-0">{{ rev.comment }}</p>
+                    </div>
+                    {% else %}
+                    <p class="text-muted small">No reviews yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card p-4 shadow-sm mb-4">
+                    <h5>Gem Score Breakdown</h5>
+                    <p class="small text-muted">Formula: 0.30Q + 0.25L + 0.20U + 0.15A + 0.10C</p>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between"><span>Visitor Quality (Q)</span><strong>{{ gem.gem_score.quality_score }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Low Popularity (L)</span><strong>{{ 100 - gem.stats.popularity }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Uniqueness (U)</span><strong>{{ gem.stats.uniqueness }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Accessibility (A)</span><strong>{{ gem.stats.accessibility }}</strong></li>
+                        <li class="list-group-item d-flex justify-content-between"><span>Low Crowd (C)</span><strong>{{ 100 - gem.stats.crowd_level }}</strong></li>
+                    </ul>
+                </div>
+
+                <div class="card p-4 shadow-sm">
+                    <h5 class="mb-1">Places Near {{ gem.name }}</h5>
+                    <p class="small text-muted mb-3">Other hidden gems around {{ primary_area }}</p>
+
+                    {% if nearby_places %}
+                        {% for place in nearby_places %}
+                        <div class="card mb-3 border">
+                            <img src="{{ place.image_url }}" class="card-img-top" style="height: 120px; object-fit: cover;" alt="{{ place.name }}">
+                            <div class="card-body p-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge bg-secondary">{{ place.category.name }}</span>
+                                    <span class="badge bg-warning text-dark">Score: {{ place.gem_score.final_score }}</span>
+                                </div>
+                                <h6 class="card-title mb-1">
+                                    <a href="/item/{{ place.id }}" class="text-decoration-none text-dark fw-bold">{{ place.name }}</a>
+                                </h6>
+                                <p class="small text-muted mb-2">{{ place.location }} • ₹{{ place.estimated_cost }}</p>
+                                <a href="/item/{{ place.id }}" class="btn btn-sm btn-outline-dark w-100">View Nearby Gem →</a>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="small text-muted mb-2">No other hidden gems added in {{ primary_area }} yet.</p>
+                        <a href="/item/new/form" class="btn btn-sm btn-outline-dark">+ Add a Nearby Spot</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
